@@ -33,7 +33,9 @@ export default function SlateEditor({
     typeof window !== "undefined" &&
     window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 
+  const editingMessageId = useUIStore((state) => state.editingMessageId);
   const setEditingMessageId = useUIStore((state) => state.setEditingMessageId);
+  const clearReplyingMessage = useUIStore((state) => state.clearReplyingMessage);
 
   const currentMessageContext = useUIStore(
     (state) => state.currentMessageContext,
@@ -74,6 +76,26 @@ export default function SlateEditor({
     // Never handle CJK IME input
     const native = "nativeEvent" in event ? event.nativeEvent : event;
     if (native.isComposing) return;
+
+    if (event.key === "Escape") {
+      if (editingMessageId == null && replyingMessageId == null) return;
+
+      event.preventDefault();
+
+      if (editingMessageId != null) {
+        Transforms.delete(editor, {
+          at: {
+            anchor: Editor.start(editor, []),
+            focus: Editor.end(editor, []),
+          },
+        });
+      }
+
+      setEditingMessageId(null);
+      clearReplyingMessage();
+      setCurrentMessageContext(0);
+      return;
+    }
 
     // We have to use event.code because otherwise
     // the option+numbers get interpreted as special chars on macos.
