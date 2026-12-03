@@ -33,6 +33,7 @@ export default function MessageActions({ message }: Props) {
   const onEditMessageButtonClicked = () => {
     if (editingMessageId === message.id) {
       setEditingMessageId(null);
+      return;
     }
     setEditingMessageId(message.id);
   };

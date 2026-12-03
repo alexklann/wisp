@@ -94,13 +94,12 @@ async def set_context_message(
     await session.commit()
     await session.refresh(message)
 
-    
     await manager.broadcast(
         message.channel_id,
         {
             "type": "message_context_changed",
             "message_id": message.id,
-            "message_context": message.context
+            "message_context": message.context,
         },
     )
 

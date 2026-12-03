@@ -16,6 +16,9 @@ export function useChatInput() {
   const user = useAuthStore((state) => state.user);
   const token = useAuthStore((state) => state.token);
 
+  const editingMessageId = useUIStore((state) => state.editingMessageId);
+  const setEditingMessageId = useUIStore((state) => state.setEditingMessageId);
+
   const [attachments, setAttachments] = useState<File[]>([]);
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>(
     {},
@@ -30,11 +33,7 @@ export function useChatInput() {
     (state) => state.currentMessageContext,
   );
 
-  const sendMessage = async () => {
-    const text = editor.children.map((node) => Node.string(node)).join("\n");
-    if (text.trim().length === 0 && attachments.length === 0) return;
-    if (!socket || !user || isUploading) return;
-
+  const sendMessageDefault = async (text: string, socket: WebSocket) => {
     setIsUploading(true);
 
     try {
@@ -79,6 +78,53 @@ export function useChatInput() {
       console.error("Failed to upload attachments:", error);
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  const sendMessageEdit = async (text: string) => {
+    try {
+      const response = await fetch(`/api/messages/${editingMessageId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          content: text,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to edit message");
+      }
+
+      setEditingMessageId(null);
+      Transforms.delete(editor, {
+        at: {
+          anchor: Editor.start(editor, []),
+          focus: Editor.end(editor, []),
+        },
+      });
+
+      editor.history.undos = [];
+      editor.history.redos = [];
+
+      clearReplyingMessage();
+      setAttachments([]);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const sendMessage = async () => {
+    const text = editor.children.map((node) => Node.string(node)).join("\n");
+    if (text.trim().length === 0 && attachments.length === 0) return;
+    if (!socket || !user || isUploading) return;
+
+    if (editingMessageId) {
+      await sendMessageEdit(text);
+    } else {
+      await sendMessageDefault(text, socket);
     }
   };
 

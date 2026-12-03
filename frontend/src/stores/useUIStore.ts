@@ -11,15 +11,6 @@ interface UIState {
   replyingMessageId: number | null;
   setReplyingMessageId: (id: number | null) => void;
 
-  replyingMessageContent: string | null;
-  setReplyingMessageContent: (content: string | null) => void;
-
-  replyingMessageUsername: string | null;
-  setReplyingMessageUsername: (username: string | null) => void;
-
-  replyingMessageHasAttachment: boolean;
-  setReplyingMessageHasAttachment: (state: boolean) => void;
-
   clearReplyingMessage: () => void;
 
   selectedImageURL: string | null;
@@ -58,23 +49,9 @@ export const useUIStore = create<UIState>((set) => ({
   replyingMessageId: null,
   setReplyingMessageId: (id) => set({ replyingMessageId: id }),
 
-  replyingMessageContent: null,
-  setReplyingMessageContent: (content) =>
-    set({ replyingMessageContent: content }),
-
-  replyingMessageUsername: null,
-  setReplyingMessageUsername: (username) =>
-    set({ replyingMessageUsername: username }),
-
-  replyingMessageHasAttachment: false,
-  setReplyingMessageHasAttachment: (state) =>
-    set({ replyingMessageHasAttachment: state }),
-
   clearReplyingMessage: () =>
     set({
       replyingMessageId: null,
-      replyingMessageContent: null,
-      replyingMessageUsername: null,
     }),
 
   selectedImageURL: null,

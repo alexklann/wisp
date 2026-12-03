@@ -1,8 +1,6 @@
 import Markdown from "react-markdown";
 import rehypeExternalLinks from "rehype-external-links";
 import remarkGfm from "remark-gfm";
-import { useUIStore } from "../../../stores/useUIStore";
-import InlineMessageEditor from "../../InlineMessageEditor";
 import remarkBreaks from "remark-breaks";
 import MESSAGE_CONTEXT_COLORS from "../../../lib/contextColors";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
@@ -40,18 +38,6 @@ function TimerDisplay({ end }: { end: number }) {
 }
 
 export default function MessageContent({ message }: { message: Message }) {
-  const editingMessageId = useUIStore((state) => state.editingMessageId);
-
-  if (editingMessageId === message.id) {
-    return (
-      <InlineMessageEditor
-        messageUUID={message.id}
-        initialMessage={message.content ?? ""}
-        messageContext={message.context ?? 0}
-      />
-    );
-  }
-
   return (
     <div
       className={

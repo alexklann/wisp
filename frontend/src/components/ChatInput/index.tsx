@@ -15,6 +15,7 @@ import PlusIcon from "@/icons/PlusIcon";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import ContextList from "./components/ContextList";
 import ColorList from "./components/ColorList";
+import { useChatStore } from "@/stores/useChatStore";
 
 const EMOJI_LIST = [
   "😀",
@@ -60,15 +61,6 @@ export default function ChatInput({
   const setReplyingMessageId = useUIStore(
     (state) => state.setReplyingMessageId,
   );
-  const setReplyingMessageContent = useUIStore(
-    (state) => state.setReplyingMessageContent,
-  );
-  const setReplyingMessageUsername = useUIStore(
-    (state) => state.setReplyingMessageUsername,
-  );
-  const setReplyingMessageHasAttachment = useUIStore(
-    (state) => state.setReplyingMessageHasAttachment,
-  );
 
   const setCurrentMessageContext = useUIStore(
     (state) => state.setCurrentMessageContext,
@@ -78,16 +70,43 @@ export default function ChatInput({
     (state) => state.currentMessageContext,
   );
 
+  const messages = useChatStore((state) => state.messages);
+
   const replyingMessageId = useUIStore((state) => state.replyingMessageId);
-  const replyingMessageContent = useUIStore(
-    (state) => state.replyingMessageContent,
+  const replyingMessage = messages.filter((m) => m.id === replyingMessageId);
+  const editingMessageId = useUIStore((state) => state.editingMessageId);
+  const setEditingMessageId = useUIStore((state) => state.setEditingMessageId);
+  const editingMessage = messages.filter((m) => m.id === editingMessageId);
+
+  const clearReplyingMessage = useUIStore(
+    (state) => state.clearReplyingMessage,
   );
-  const replyingMessageUsername = useUIStore(
-    (state) => state.replyingMessageUsername,
-  );
-  const replyingMessageHasAttachment = useUIStore(
-    (state) => state.replyingMessageHasAttachment,
-  );
+
+  useEffect(() => {
+    if (editingMessageId == null) return;
+
+    const message = useChatStore
+      .getState()
+      .messages.find((m) => m.id === editingMessageId);
+
+    if (!message) return;
+
+    Transforms.delete(editor, {
+      at: {
+        anchor: Editor.start(editor, []),
+        focus: Editor.end(editor, []),
+      },
+    });
+
+    editor.history.undos = [];
+    editor.history.redos = [];
+
+    clearReplyingMessage();
+    setAttachments([]);
+
+    setCurrentMessageContext(message.context ?? 0);
+    Transforms.insertText(editor, message.content ?? "");
+  }, [editingMessageId, editor, clearReplyingMessage, setAttachments]);
 
   const pickerRef = useRef<HTMLDivElement>(null);
   const emojiButtonRef = useRef<HTMLButtonElement>(null);
@@ -169,11 +188,20 @@ export default function ChatInput({
   };
 
   const removeReply = () => {
-    setReplyingMessageContent(null);
-    setReplyingMessageHasAttachment(false);
     setReplyingMessageId(null);
-    setReplyingMessageUsername(null);
     setCurrentMessageContext(0);
+  };
+
+  const stopEditing = () => {
+    setEditingMessageId(null);
+    setCurrentMessageContext(0);
+
+    Transforms.delete(editor, {
+      at: {
+        anchor: Editor.start(editor, []),
+        focus: Editor.end(editor, []),
+      },
+    });
   };
 
   return (
@@ -220,12 +248,39 @@ export default function ChatInput({
             <span className="shrink-0">Replying to:</span>
             <div className="flex flex-row gap-1 px-2 py-1 border border-stroke rounded-lg min-w-0">
               <span className="font-bold shrink-0">
-                {replyingMessageUsername}:
+                {replyingMessage[0].sender_username}:
               </span>
               <span className="flex-1 truncate">
-                {replyingMessageContent && replyingMessageContent.length > 0
-                  ? replyingMessageContent
-                  : replyingMessageHasAttachment
+                {replyingMessage[0].content &&
+                replyingMessage[0].content.length > 0
+                  ? replyingMessage[0].content
+                  : replyingMessage[0].attachments.length > 0
+                    ? "[Attachment]"
+                    : "Message not found"}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {editingMessageId && (
+          <div
+            onClick={() => {
+              stopEditing();
+              focusEditor();
+            }}
+            title="Stop edit"
+            className="flex flex-row gap-2 items-center text-sm px-2 py-1 border-b border-stroke hover:line-through cursor-pointer"
+          >
+            <span className="shrink-0">Editing:</span>
+            <div className="flex flex-row gap-1 px-2 py-1 border border-stroke rounded-lg min-w-0">
+              <span className="font-bold shrink-0">
+                {editingMessage[0].sender_username}:
+              </span>
+              <span className="flex-1 truncate">
+                {editingMessage[0].content &&
+                editingMessage[0].content.length > 0
+                  ? editingMessage[0].content
+                  : editingMessage[0].attachments.length > 0
                     ? "[Attachment]"
                     : "Message not found"}
               </span>
