@@ -1,76 +1,49 @@
 import { showGenericToast } from "../../../lib/customToast";
-import { useAuthStore } from "../../../stores/useAuthStore";
+import { useWebsocket } from "../../../hooks/useWebsocket";
 import { useChatStore } from "../../../stores/useChatStore";
 import { useUIStore } from "../../../stores/useUIStore";
 import type Message from "../../../types/message";
 
 export function useMessageActions() {
-  const token = useAuthStore((state) => state.token);
+  const { socket } = useWebsocket();
+  const activeChannelId = useChatStore((state) => state.activeChannelId);
 
   const setReplyingMessageId = useUIStore(
     (state) => state.setReplyingMessageId,
   );
-  const setReplyingMessageContent = useUIStore(
-    (state) => state.setReplyingMessageContent,
-  );
-  const setReplyingMessageUsername = useUIStore(
-    (state) => state.setReplyingMessageUsername,
-  );
-  const setReplyingMessageHasAttachment = useUIStore(
-    (state) => state.setReplyingMessageHasAttachment,
-  );
-
-  const updateMessageContext = useChatStore(
-    (state) => state.updateMessageContext,
-  );
-
-  const deleteMessageStorage = useChatStore((state) => state.deleteMessage);
 
   async function pinMessage(message: Message) {
-    const response = await fetch(`/api/messages/${message.id}/pin/`, {
-      method: "PATCH",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        status: !message.is_pinned,
+    if (!socket || !activeChannelId) return message.is_pinned;
+
+    const nextPinned = !message.is_pinned;
+
+    socket.send(
+      JSON.stringify({
+        type: "pinMessage",
+        channel_id: activeChannelId,
+        message_id: message.id,
+        status: nextPinned,
       }),
+    );
+
+    showGenericToast({
+      title: "Message Pinned",
+      description: `Successfully ${!nextPinned ? "unpinned" : "pinned"} message!`,
     });
 
-    if (response.ok) {
-      showGenericToast({
-        title: "Message Pinned",
-        description: `Successfully ${!message.is_pinned ? "unpinned" : "pinned"} message!`,
-      });
-
-      return !message.is_pinned;
-    } else {
-      showGenericToast({
-        title: "Message Pinned",
-        description: `The message is already pinned`,
-      });
-
-      return message.is_pinned;
-    }
+    return nextPinned;
   }
 
   async function deleteMessage({ messageId }: { messageId: number }) {
-    const response = await fetch(`/api/messages/${messageId}/`, {
-      method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
+    if (!socket || !activeChannelId) return;
 
-    if (response.ok) {
-      deleteMessageStorage(messageId);
-    } else {
-      showGenericToast({
-        title: "Message Deletion",
-        description: `Failed to delete message`,
-      });
-    }
+    socket.send(
+      JSON.stringify({
+        type: "deleteMessage",
+        channel_id: activeChannelId,
+        message_id: messageId,
+      }),
+    );
   }
 
   async function setMessageContext({
@@ -80,32 +53,20 @@ export function useMessageActions() {
     messageId: number;
     contextNumber: number;
   }) {
-    const response = await fetch(`/api/messages/${messageId}/context/`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        context: contextNumber,
-      }),
-    });
+    if (!socket || !activeChannelId) return;
 
-    if (response.ok) {
-      updateMessageContext(messageId, contextNumber);
-    } else {
-      showGenericToast({
-        title: "Message Context",
-        description: `Failed to set message context`,
-      });
-    }
+    socket.send(
+      JSON.stringify({
+        type: "messageContextChanged",
+        channel_id: activeChannelId,
+        message_id: messageId,
+        message_context: contextNumber,
+      }),
+    );
   }
 
   function setReplyingMessage(message: Message) {
     setReplyingMessageId(message.id);
-    setReplyingMessageContent(message.content);
-    setReplyingMessageUsername(message.sender_username);
-    setReplyingMessageHasAttachment(message.attachments.length > 0);
   }
 
   return {

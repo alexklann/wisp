@@ -4,6 +4,7 @@ import ReplyIcon from "../../../icons/ReplyIcon";
 import TrashIcon from "../../../icons/TrashIcon";
 import { useAuthStore } from "../../../stores/useAuthStore";
 import { useUIStore } from "../../../stores/useUIStore";
+import { chatFocus } from "../../../lib/chatFocus";
 import BaseActionButton from "../../BaseActionButton";
 import type Message from "../../../types/message";
 import { useState } from "react";
@@ -36,6 +37,7 @@ export default function MessageActions({ message }: Props) {
       return;
     }
     setEditingMessageId(message.id);
+    requestAnimationFrame(() => chatFocus.current?.());
   };
 
   const onReplyMessageButtonClicked = () => {

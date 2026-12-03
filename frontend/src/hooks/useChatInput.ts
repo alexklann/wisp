@@ -82,50 +82,45 @@ export function useChatInput() {
   };
 
   const sendMessageEdit = async (text: string) => {
-    try {
-      const response = await fetch(`/api/messages/${editingMessageId}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          content: text,
-        }),
-      });
+    if (!socket || editingMessageId == null || !activeChannelId) return;
 
-      if (!response.ok) {
-        throw new Error("Failed to edit message");
-      }
+    socket.send(
+      JSON.stringify({
+        type: "editMessage",
+        channel_id: activeChannelId,
+        message_id: editingMessageId,
+        content: text,
+        context: currentMessageContext,
+      }),
+    );
 
-      setEditingMessageId(null);
-      Transforms.delete(editor, {
-        at: {
-          anchor: Editor.start(editor, []),
-          focus: Editor.end(editor, []),
-        },
-      });
+    setEditingMessageId(null);
+    Transforms.delete(editor, {
+      at: {
+        anchor: Editor.start(editor, []),
+        focus: Editor.end(editor, []),
+      },
+    });
 
-      editor.history.undos = [];
-      editor.history.redos = [];
+    editor.history.undos = [];
+    editor.history.redos = [];
 
-      clearReplyingMessage();
-      setAttachments([]);
-    } catch (error) {
-      console.error(error);
-    }
+    clearReplyingMessage();
+    setAttachments([]);
   };
 
   const sendMessage = async () => {
     const text = editor.children.map((node) => Node.string(node)).join("\n");
-    if (text.trim().length === 0 && attachments.length === 0) return;
     if (!socket || !user || isUploading) return;
 
     if (editingMessageId) {
       await sendMessageEdit(text);
-    } else {
-      await sendMessageDefault(text, socket);
+      return;
     }
+
+    if (text.trim().length === 0 && attachments.length === 0) return;
+
+    await sendMessageDefault(text, socket);
   };
 
   const insertEmoji = useCallback(
@@ -142,6 +137,7 @@ export function useChatInput() {
 
   const focusEditor = () => {
     ReactEditor.focus(editor);
+    Transforms.select(editor, Editor.end(editor, []));
   };
 
   return {

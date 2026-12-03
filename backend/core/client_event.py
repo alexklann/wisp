@@ -22,7 +22,8 @@ class JoinChannel(BaseModel):
 
 class MessageContextChanged(BaseModel):
     type: Literal["messageContextChanged"]
-    message_id: str
+    channel_id: str
+    message_id: int
     message_context: int
 
 class TypingStart(BaseModel):
@@ -30,4 +31,34 @@ class TypingStart(BaseModel):
     channel_id: str
 
 
-ClientEvent = Ping | SendMessage | JoinChannel | TypingStart
+class EditMessage(BaseModel):
+    type: Literal["editMessage"]
+    channel_id: str
+    message_id: int
+    content: str
+    context: int
+
+
+class PinMessage(BaseModel):
+    type: Literal["pinMessage"]
+    channel_id: str
+    message_id: int
+    status: bool
+
+
+class DeleteMessage(BaseModel):
+    type: Literal["deleteMessage"]
+    channel_id: str
+    message_id: int
+
+
+ClientEvent = (
+    Ping
+    | SendMessage
+    | JoinChannel
+    | TypingStart
+    | EditMessage
+    | PinMessage
+    | DeleteMessage
+    | MessageContextChanged
+)

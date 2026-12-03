@@ -9,6 +9,9 @@ from core.client_event import (
     SendMessage,
     MessageContextChanged,
     TypingStart,
+    EditMessage,
+    PinMessage,
+    DeleteMessage,
 )
 from core.connection_manager import ConnectionManager, get_connection_manager
 from database import get_session
@@ -23,6 +26,9 @@ PROTECTED_HANDLERS = {
     JoinChannel: join_channel.process,
     MessageContextChanged: message_context_changed.process,
     TypingStart: typing_start.process,
+    EditMessage: edit_message.process,
+    PinMessage: pin_message.process,
+    DeleteMessage: delete_message.process,
 }
 
 

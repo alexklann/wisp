@@ -11,7 +11,7 @@ from starlette.responses import FileResponse
 from routes.websocket import ws
 from database import get_session
 from models import Attachment
-from routes import auth, channel, messages, push, server, upload, user
+from routes import auth, channel, push, server, upload, user
 
 from contextlib import asynccontextmanager
 from core.vapid import ensure_vapid_keys
@@ -98,7 +98,6 @@ api.include_router(auth.router, prefix="/auth", tags=["Auth Endpoints"])
 api.include_router(channel.router, prefix="/channels", tags=["Channel Endpoints"])
 api.include_router(server.router, prefix="/servers", tags=["Server Endpoints"])
 api.include_router(upload.router, prefix="/upload", tags=["Upload Endpoints"])
-api.include_router(messages.router, prefix="/messages", tags=["Messages Endpoint"])
 api.include_router(push.router, prefix="/push", tags=["Push API Endpoint"])
 api.include_router(user.router, prefix="/users", tags=["Users Endpoint"])
 

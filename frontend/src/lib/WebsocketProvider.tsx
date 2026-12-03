@@ -28,6 +28,7 @@ export function WebsocketProvider({ children }: { children: ReactNode }) {
   const updateMessageContext = useChatStore(
     (state) => state.updateMessageContext,
   );
+  const pinMessage = useChatStore((state) => state.pinMessage);
 
   const setHasUnreadMessages = useUIStore(
     (state) => state.setHasUnreadMessages,
@@ -141,12 +142,20 @@ export function WebsocketProvider({ children }: { children: ReactNode }) {
             break;
           }
           case "message_edited": {
-            editMessage(data.message_id, data.message_content);
+            editMessage(
+              data.message_id,
+              data.message_content,
+              data.message_context,
+            );
             break;
           }
           case "message_context_changed": {
             console.log(data);
             updateMessageContext(data.message_id, data.message_context);
+            break;
+          }
+          case "message_pinned": {
+            pinMessage(data.message_id, data.is_pinned);
             break;
           }
         }
@@ -218,6 +227,7 @@ export function WebsocketProvider({ children }: { children: ReactNode }) {
     addMessage,
     deleteMessage,
     editMessage,
+    pinMessage,
     playNotification,
     user?.id,
   ]);

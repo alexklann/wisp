@@ -25,8 +25,9 @@ interface ChatState {
   addChannel: (channel: Channel) => void;
 
   deleteMessage: (messageId: number) => void;
-  editMessage: (messageId: number, content: string) => void;
+  editMessage: (messageId: number, content: string, context?: number) => void;
   updateMessageContext: (messageId: number, context: number) => void;
+  pinMessage: (messageId: number, isPinned: boolean) => void;
 
   firstItemIndex: number;
   prependMessages: (olderMessages: Message[]) => void;
@@ -65,11 +66,16 @@ export const useChatStore = create<ChatState>()(
         set((state) => ({
           messages: state.messages.filter((msg) => msg.id !== messageId),
         })),
-      editMessage: (messageId, content) =>
+      editMessage: (messageId, content, context) =>
         set((state) => ({
           messages: state.messages.map((msg) =>
             msg.id === messageId
-              ? { ...msg, content: content, edited_at: Date.now() }
+              ? {
+                  ...msg,
+                  content: content,
+                  edited_at: Date.now(),
+                  context: context ?? msg.context,
+                }
               : msg,
           ),
         })),
@@ -80,6 +86,12 @@ export const useChatStore = create<ChatState>()(
               ? { ...msg, context: context }
               : msg,
             ),
+        })),
+      pinMessage: (messageId, isPinned) =>
+        set((state) => ({
+          messages: state.messages.map((msg) =>
+            msg.id === messageId ? { ...msg, is_pinned: isPinned } : msg,
+          ),
         })),
 
       firstItemIndex: START_INDEX,

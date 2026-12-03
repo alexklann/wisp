@@ -10,6 +10,7 @@ import { twMerge } from "tailwind-merge";
 import { useAuthStore } from "../../../stores/useAuthStore";
 import ColorPaletteIcon from "../../../icons/ColorPaletteIcon";
 import { useChatStore } from "../../../stores/useChatStore";
+import { chatFocus } from "../../../lib/chatFocus";
 
 export default function MessageActionSheet() {
   const { pinMessage, deleteMessage, setReplyingMessage, setMessageContext } =
@@ -131,7 +132,10 @@ export default function MessageActionSheet() {
                 <BaseActionButton
                   className="justify-start px-4 gap-4 flex w-full"
                   title="Edit Message"
-                  onClick={() => setEditingMessageId(renderedMessage.id) }
+                  onClick={() => {
+                    setEditingMessageId(renderedMessage.id);
+                    requestAnimationFrame(() => chatFocus.current?.());
+                  }}
                 >
                   <EditIcon className="text-text aspect-square" />
                   <span className="text-text text-sm select-none">
