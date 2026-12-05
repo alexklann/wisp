@@ -52,6 +52,8 @@ function FullscreenImage() {
     (state) => state.selectedImageFilename,
   );
 
+  const pushedHistoryEntry = useRef(false);
+
   // Allow for escape to close overlay when viewing fullscreen image
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -62,6 +64,30 @@ function FullscreenImage() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedImageURL, setSelectedImageURL]);
+
+  // Android back button: keep a history entry while the viewer is open so
+  // "back" closes the overlay instead of leaving the page.
+  useEffect(() => {
+    if (selectedImageURL === null) return;
+
+    window.history.pushState({ wispImageViewer: true }, "");
+    pushedHistoryEntry.current = true;
+
+    const handlePopState = () => {
+      pushedHistoryEntry.current = false;
+      setSelectedImageURL(null);
+    };
+    window.addEventListener("popstate", handlePopState);
+
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+      if (pushedHistoryEntry.current) {
+        // Closed via the X button / backdrop; drop the entry we added.
+        pushedHistoryEntry.current = false;
+        window.history.back();
+      }
+    };
   }, [selectedImageURL, setSelectedImageURL]);
 
   if (selectedImageURL !== null) {

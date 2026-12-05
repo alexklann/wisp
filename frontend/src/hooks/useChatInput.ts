@@ -106,7 +106,6 @@ export function useChatInput() {
     editor.history.redos = [];
 
     clearReplyingMessage();
-    setAttachments([]);
   };
 
   const sendMessage = async () => {

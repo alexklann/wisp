@@ -36,7 +36,7 @@ export default function MessageItem({
   );
 
   const onMessageClick = () => {
-    if ("virtualKeyboard" in navigator) {
+    if (window.matchMedia("(hover: none) and (pointer: coarse)").matches) {
       setCurrentMessageContext(message.context ?? 0);
     }
   };

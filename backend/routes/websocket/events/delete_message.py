@@ -3,7 +3,7 @@ from sqlmodel import col, select
 from core.client_event import DeleteMessage
 from models import Channel, Message, ServerMember
 
-from ..shared import ConnectionContext
+from ..shared import ConnectionContext, delete_message_and_attachments
 
 
 async def process(event: DeleteMessage, ctx: ConnectionContext) -> None:
@@ -22,8 +22,7 @@ async def process(event: DeleteMessage, ctx: ConnectionContext) -> None:
     if message is None:
         return
 
-    await ctx.session.delete(message)
-    await ctx.session.commit()
+    await delete_message_and_attachments(ctx.session, message)
 
     await ctx.manager.broadcast(
         event.channel_id,

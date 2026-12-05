@@ -20,6 +20,7 @@ export default function MessageAttachments({
   if (messageAttachments.length === 0) return <></>;
   return (
     <div
+      onClick={(event) => event.stopPropagation()}
       className={twMerge(
         "flex flex-col gap-2",
         messageContext !== 0 && messageContext !== null

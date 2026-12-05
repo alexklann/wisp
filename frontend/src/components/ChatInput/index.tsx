@@ -102,11 +102,10 @@ export default function ChatInput({
     editor.history.redos = [];
 
     clearReplyingMessage();
-    setAttachments([]);
 
     setCurrentMessageContext(message.context ?? 0);
     Transforms.insertText(editor, message.content ?? "");
-  }, [editingMessageId, editor, clearReplyingMessage, setAttachments]);
+  }, [editingMessageId, editor, clearReplyingMessage]);
 
   const pickerRef = useRef<HTMLDivElement>(null);
   const emojiButtonRef = useRef<HTMLButtonElement>(null);
