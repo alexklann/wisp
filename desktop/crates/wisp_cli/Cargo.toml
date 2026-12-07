@@ -1,0 +1,9 @@
+[package]
+name = "wisp_cli"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+wisp_socket = { path = "../wisp_socket" }
+tokio = { version = "1", features = ["full"] }
+anyhow = "1"
