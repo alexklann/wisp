@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result};
 use futures_util::{SinkExt, StreamExt};
+use keyring::Entry;
 use tokio::sync::mpsc;
 use tokio_tungstenite::tungstenite::Message;
 
@@ -26,10 +27,39 @@ pub async fn login() -> Result<String> {
         .error_for_status()?;
 
     let body: serde_json::Value = res.json().await?;
-    body.get("token")
+    let token = body
+        .get("token")
         .and_then(|token| token.as_str())
         .map(str::to_owned)
-        .context("login response did not contain a token")
+        .context("login response did not contain a token")?;
+
+    Ok(token)
+}
+
+pub async fn reigster() -> Result<String> {
+    let mut request_body = HashMap::new();
+    request_body.insert("username", "test");
+    request_body.insert("display_name", "Test");
+    request_body.insert("password", "asdfasdfA12!");
+
+    let client = reqwest::Client::new();
+    let res = client
+        .post(format!("{BASE_URL}/api/auth/register/"))
+        .json(&request_body)
+        .send()
+        .await?
+        .error_for_status()?;
+
+    let body: serde_json::Value = res.json().await?;
+    let token = body
+        .get("token")
+        .and_then(|token| token.as_str())
+        .map(str::to_owned)
+        .context("register response did not contain a token")?;
+
+    Entry::new("wisp", "client-token")?.set_password(&token)?;
+
+    Ok(token)
 }
 
 #[derive(Clone)]
